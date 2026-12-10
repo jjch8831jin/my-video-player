@@ -154,10 +154,10 @@ input[type=range]:focus-visible{outline:2px solid var(--ac);outline-offset:2px;b
 #wrap.pw .dock{position:absolute;z-index:3;left:50%;bottom:12px;transform:translateX(-50%);width:min(1100px,calc(100% - 24px));margin:0}
 #wrap.pw .bar{background:rgba(22,27,39,.93)}
 .popnote{border:1px dashed var(--line);border-radius:14px;color:var(--mut);font-size:12pt;text-align:center;padding:40px 16px}
-#wrap.hide #xit{opacity:0;pointer-events:none}
+#wrap.hide .dock,#wrap.hide #xit{opacity:0;pointer-events:none}
 .stage video.zin{cursor:grab}
 .stage.pan,.stage.pan video.zin{cursor:grabbing}
-#wrap.nocur .stage,#wrap.nocur .stage *{cursor:none}
+#wrap.nocur,#wrap.nocur *{cursor:none}
 @media (max-width:860px){
 }
 #wrap.nw .dv{display:none}
@@ -232,11 +232,6 @@ html,body{height:100%;overflow:hidden}
   #wrap.cmp #mopop .ic.sp{min-width:48px}
   #wrap.cmp #mopop .zg .ic{width:40px}
 }
-/* 확대(전체화면·별도 창)해도 아래 메뉴는 항상 보이게: 영상 칸 밑에 메뉴를 붙이고 숨기지 않음 */
-#wrap:fullscreen,#wrap:-webkit-full-screen,#wrap.fsx,#wrap.pw{display:flex;flex-direction:column}
-#wrap:fullscreen .stage,#wrap:-webkit-full-screen .stage,#wrap.fsx .stage,#wrap.pw .stage{flex:1 1 0;min-height:0;height:auto}
-#wrap:fullscreen .dock,#wrap:-webkit-full-screen .dock,#wrap.fsx .dock,#wrap.pw .dock{position:relative;left:auto;bottom:auto;transform:none;width:100%;margin:0;flex:none;opacity:1;pointer-events:auto}
-#wrap:fullscreen .bar,#wrap:-webkit-full-screen .bar,#wrap.fsx .bar,#wrap.pw .bar{background:var(--panel);border:0;border-top:1px solid var(--line);border-radius:0}
 @media (prefers-reduced-motion:reduce){.dock{transition:none}}
 /* PC: 위 메뉴줄과 아래 조작줄을 얇고 작게 */
 @media (pointer:fine) and (min-width:641px){
@@ -480,7 +475,6 @@ html,body{height:100%;overflow:hidden}
     const f = queue[i]; if(!f) return;
     qi = i; msg('');
     if(url) URL.revokeObjectURL(url);
-    keepPos = { l: stage.scrollLeft, t: stage.scrollTop }; // 반복 재생·다음 파일로 넘어가도 확대해서 보던 자리를 그대로 유지
     url = URL.createObjectURL(f); rot = 0; v.src = url;
     setNm(); $('hint').style.display = 'none';
     document.title = f.name + ' - 동영상 재생기';
@@ -618,16 +612,13 @@ html,body{height:100%;overflow:hidden}
   ['dragleave', 'drop'].forEach(e => document.addEventListener(e, ev => { ev.preventDefault(); stage.classList.remove('drag'); }));
   document.addEventListener('drop', ev => { loadQueue(ev.dataTransfer && ev.dataTransfer.files); });
 
-  let keepPos = null;
   let sized = false; // 첫 파일만 기본 크기로 시작하고, 그다음 파일부터는 사용자가 맞춰 둔 크기를 그대로 씀
   v.addEventListener('loadedmetadata', () => {
     $('dur').textContent = fmt(v.duration); tmUpd();
     if(!sized){ sized = true; const f = fitScale(); if(f < 100) setScale(f, 'fit'); else setScale(100, 'free'); } // 처음엔 원래 크기(100%), 화면보다 크면 화면에 맞게 줄임
     else if(mode === 'fit') doFit(); // '화면에 맞춤' 상태였으면 새 파일도 화면에 맞춤
     else apply(); // 직접 키우거나 줄인 배율은 그대로 유지
-    if(keepPos && mode !== 'fit'){ stage.scrollLeft = keepPos.l; stage.scrollTop = keepPos.t; } // 확대해서 옮겨 둔 자리는 그대로
-    else { stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2; stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2; } // 처음엔 확대된 상태면 가운데부터 보이게
-    keepPos = null;
+    stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2; stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2; // 확대된 상태면 가운데부터 보이게
   });
   v.addEventListener('error', () => { msg('이 브라우저에서 재생할 수 없는 파일입니다.'); });
   const setPP = () => { const playing = !v.paused && !v.ended; ico($('pp'), playing ? 'i-pause' : 'i-play'); $('pp').setAttribute('aria-label', playing ? '일시정지' : '재생'); };
